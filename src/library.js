@@ -71,6 +71,10 @@ export function addMultipleBooks(...newBooks) { const validBooks = newBooks.filt
 export function updateMemberInfo(member, updates = {}) { if (!(member instanceof Member) || !updates || typeof updates !== 'object') return null; const { name = member.name, email = member.email, membershipType = member.membershipType } = updates; if (!isNonEmptyString(name) || !isNonEmptyString(email)) return null; Object.assign(member, { name: name.trim(), email: email.trim(), membershipType }); return member; }
 export const findMemberById = (id) => members.find(({ id: memberId }) => memberId === String(id)) ?? null;
 export const findBookByISBN = (isbn) => books.find(({ isbn: bookIsbn }) => bookIsbn === String(isbn)) ?? null;
+export function addMember(member) {
+  if (!(member instanceof Member) || findMemberById(member.id)) return false;
+  members.push(member); LibraryStats.updateStats(); return true;
+}
 export function borrowBook(memberId, isbn) {
   try { if (!isNonEmptyString(String(memberId)) || !isNonEmptyString(String(isbn))) return false; const member = findMemberById(memberId); const book = findBookByISBN(isbn); if (!member || !book || !member.canBorrow() || !book.checkOut(member.id)) return false; member.borrowedBooks.push(book.isbn); LibraryStats.updateStats(); return true; }
   catch (error) { console.error(`Could not borrow book: ${error.message}`); return false; }
@@ -88,3 +92,20 @@ export const LibraryStats = {
   getSummary() { const { totalBooks, totalMembers, totalBorrowings } = this; return { totalBooks, totalMembers, totalBorrowings, averageCopies: this.getAverageCopies(), availableCopies: this.countAvailableBooks() }; }
 };
 export function replaceLibraryData(nextBooks = [], nextMembers = []) { if (!Array.isArray(nextBooks) || !Array.isArray(nextMembers)) throw new TypeError('Library data must contain arrays.'); books.splice(0, books.length, ...nextBooks); members.splice(0, members.length, ...nextMembers); LibraryStats.updateStats(); }
+
+/** Adds a safe starter catalogue only when the browser has no saved library data. */
+export function seedDemoData() {
+  if (books.length > 0 || members.length > 0) return false;
+  addMultipleBooks(
+    new Book('978-0141182803', 'To Kill a Mockingbird', 'Harper Lee', 1960, 4, 'fiction'),
+    new Book('978-0061120084', 'The Alchemist', 'Paulo Coelho', 1988, 3, 'fiction'),
+    new Book('978-0262033848', 'Introduction to Algorithms', 'Thomas H. Cormen', 2009, 2, 'reference'),
+    new DigitalBook('978-0132350884', 'Clean Code', 'Robert C. Martin', 2008, 4.2, 'pdf', 'non-fiction'),
+    new DigitalBook('978-1491950296', 'JavaScript: The Good Parts', 'Douglas Crockford', 2008, 2.1, 'epub', 'non-fiction')
+  );
+  addMember(new Member('M-1001', 'Amina Dlamini', 'amina.dlamini@example.com'));
+  addMember(new Member('M-1002', 'Liam Jacobs', 'liam.jacobs@example.com'));
+  addMember(new PremiumMember('P-2001', 'Naledi Molefe', 'naledi.molefe@example.com'));
+  LibraryStats.updateStats();
+  return true;
+}

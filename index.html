@@ -50,7 +50,13 @@
             <section id="member-section" style="display: none;">
                 <h2>Member Management</h2>
                 <div id="member-form">
-                    <!-- Member form rendered here -->
+                    <form>
+                        <input id="member-name" type="text" placeholder="Member name" required>
+                        <input id="member-email" type="email" placeholder="Email address" required>
+                        <select id="membership-type"><option value="standard">Standard</option><option value="premium">Premium</option></select>
+                        <button type="submit">Add Member</button>
+                    </form>
+                    <p id="member-feedback" role="status"></p>
                 </div>
                 <div id="member-list">
                     <!-- Members list -->
