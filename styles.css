@@ -1,0 +1,8 @@
+:root { font-family: system-ui, sans-serif; color: #172033; background: #f4f7fb; }
+body { margin: 0; } .container { max-width: 1100px; margin: auto; padding: 2rem; }
+header, .controls, nav { display: flex; gap: 1rem; align-items: center; flex-wrap: wrap; }
+nav { margin-left: auto; } button, input, select { padding: .6rem .8rem; border-radius: .4rem; border: 1px solid #bcc7d9; }
+button { background: #1757a6; color: #fff; cursor: pointer; }
+.book-grid, .stats-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); gap: 1rem; margin-block: 1.5rem; }
+.book-card, .stat-card, .book-details { padding: 1rem; background: #fff; border-radius: .6rem; box-shadow: 0 1px 4px #17203320; }
+#borrow-feedback { min-height: 1.5rem; } #borrow-section { margin-top: 2rem; }

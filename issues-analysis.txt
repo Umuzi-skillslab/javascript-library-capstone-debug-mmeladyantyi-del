@@ -1,0 +1,3 @@
+Critical: undeclared globals; missing super call; assignment in Member, search, filter, and lookup conditions; no copy limit; an infinite queue; recursive search without a base case; wrong selector; premature UI startup; scripts in wrong order; raw localStorage writes; unsafe import; unsafe borrowing. These broke startup, corrupted state, or caused non-terminating execution.
+
+Major: `var`, loose comparisons, manual loops, no ES modules, incomplete classes, absent validation, missing rendering cleanup/delegation, and an incomplete test suite. The fix separates domain/UI/storage/utilities, adds input guards and try/catch at JSON/storage/borrowing boundaries, and exercises success and edge paths in Jest.
