@@ -1,124 +1,32 @@
-// Jest Tests - Library Management System
-// Incomplete and with errors
+import { Book, DigitalBook, Member, PremiumMember, LibraryStats, addMultipleBooks, books, borrowBook, calculateFineAmount, calculateTotalLateFees, combineBookCollections, countBorrowingRecords, findBookByISBN, findOverdueBooks, getBooksByAuthor, members, processReturnQueue, replaceLibraryData, searchBooksByCategory, updateMemberInfo } from './src/library.js';
+import { exportLibraryData, importLibraryData, loadFromLocalStorage, saveToLocalStorage } from './src/storage.js';
 
-describe('Book Class', () => {
-    test('should create a book instance', () => {
-        var book = new Book('978-0-123', 'Test Book', 'Author Name', 2020, 5);
-        
-        expect(book.isbn).toBe('978-0-123');
-        expect(book.title).toBe('Test Book');
-        // Missing: tests for other properties
-        // Missing: test for availableCopies
-    });
-    
-    // Missing: test for checkOut method
-    // Missing: test for availability checking
-    // Missing: test for template literal methods
+beforeEach(() => replaceLibraryData([], []));
+
+describe('book models', () => {
+  test('creates and checks out a physical book', () => { const book = new Book('1', 'Test Book', 'Author', 2020, 2); expect(book.isAvailable()).toBe(true); expect(book.checkOut('m1')).toBe(true); expect(book.availableCopies).toBe(1); expect(book.getInfo()).toContain('Test Book'); });
+  test('prevents checkout when no copies remain', () => { const book = new Book('1', 'T', 'A', 2020, 0); expect(book.checkOut('m1')).toBe(false); });
+  test('digital book inherits and tracks downloads', () => { const book = new DigitalBook('d', 'Digital', 'A', 2024, 3.5, 'epub'); expect(book).toBeInstanceOf(Book); expect(book.download('m1')).toBe(true); expect(book.downloads).toBe(1); });
+  test('rejects invalid book input', () => expect(() => new Book('', 'T', 'A', 2020)).toThrow(TypeError));
 });
-
-describe('DigitalBook Class', () => {
-    // Missing: test for inheritance
-    // Missing: test for super() call
-    // Missing: test for download method
+describe('members and borrowing', () => {
+  test('standard and premium limits differ', () => { const standard = new Member('s', 'Sam', 's@test.com'); const premium = new PremiumMember('p', 'Pat', 'p@test.com'); standard.borrowedBooks.push(...Array(5)); premium.borrowedBooks.push(...Array(5)); expect(standard.canBorrow()).toBe(false); expect(premium.canBorrow()).toBe(true); });
+  test('updates member with destructured fields', () => { const member = new Member('1', 'Old', 'old@test.com'); expect(updateMemberInfo(member, { name: 'New', email: 'new@test.com' }).name).toBe('New'); });
+  test('borrows a registered available book', () => { const book = new Book('1', 'T', 'A', 2020); const member = new Member('m', 'M', 'm@test.com'); replaceLibraryData([book], [member]); expect(borrowBook('m', '1')).toBe(true); expect(member.borrowedBooks).toEqual(['1']); });
+  test('returns false for missing borrowing records', () => expect(borrowBook('none', 'none')).toBe(false));
 });
-
-describe('Member Class', () => {
-    test('canBorrow returns boolean', () => {
-        var member = new Member(1, 'John Doe', 'john@example.com', 'standard');
-        var result = member.canBorrow();
-        
-        // Wrong assertion type
-        expect(typeof result).toBe('boolean');
-    });
-    
-    // Missing: test for borrow limit
-    // Missing: test for membership duration calculation
+describe('functional library operations', () => {
+  const sample = () => [new Book('1', 'Alpha', 'Ada', 2020, 2, 'fiction'), new Book('2', 'Beta', 'Bob', 2021, 1, 'reference')];
+  test('filters author and recursively searches category', () => { const collection = sample(); expect(getBooksByAuthor('ada', collection)).toHaveLength(1); expect(searchBooksByCategory(collection, 'reference')).toEqual([collection[1]]); });
+  test('combines collections and adds rest books', () => { const collection = sample(); expect(combineBookCollections([collection[0]], [collection[1]])).toHaveLength(2); expect(addMultipleBooks(...collection)).toBe(2); });
+  test('calculates fees and rejects invalid fine values', () => { expect(calculateTotalLateFees({ overdueBooks: [{ daysLate: 2 }, { daysLate: 3 }] })).toBe(2.5); expect(calculateFineAmount(-1)).toBe(0); expect(calculateFineAmount(3)).toBe(1.5); });
+  test('processes queues without infinite loops', () => expect(processReturnQueue(['a', 'b'])).toEqual(['Processing return: a', 'Processing return: b']));
+  test('counts records and finds overdue records', () => { const book = new Book('1', 'T', 'A', 2020); book.checkOut('m', '2020-01-01T00:00:00.000Z'); expect(countBorrowingRecords([book])).toBe(1); expect(findOverdueBooks(1, [book])).toHaveLength(1); });
+  test('statistics use reduce and for-of operations', () => { const collection = sample(); replaceLibraryData(collection, [new Member('m', 'M', 'm@test.com')]); expect(LibraryStats.updateStats().totalBooks).toBe(2); expect(LibraryStats.countAvailableBooks()).toBe(3); expect(LibraryStats.getMostPopularBook()).toBe(collection[0]); });
 });
-
-describe('PremiumMember Class', () => {
-    // Missing: all tests for premium member
-    // Missing: test for inheritance
-    // Missing: test for overridden methods
+describe('storage and error paths', () => {
+  test('exports and imports valid JSON', () => { replaceLibraryData([new Book('1', 'T', 'A', 2020)], [new Member('m', 'M', 'm@test.com')]); const data = exportLibraryData(); replaceLibraryData([], []); expect(importLibraryData(data)).toBe(true); expect(findBookByISBN('1')).not.toBeNull(); });
+  test('rejects malformed import data', () => expect(importLibraryData('{bad')).toBe(false));
+  test('saves and loads a storage mock', () => { const values = new Map(); const storage = { setItem: (key, value) => values.set(key, value), getItem: (key) => values.get(key) ?? null }; replaceLibraryData([new Book('1', 'T', 'A', 2020)], []); expect(saveToLocalStorage(storage)).toBe(true); replaceLibraryData([], []); expect(loadFromLocalStorage(storage)).toBe(true); expect(books).toHaveLength(1); });
+  test('handles absent storage safely', () => expect(loadFromLocalStorage({})).toBe(false));
 });
-
-describe('Library Functions', () => {
-    // Missing: beforeEach to initialize test data
-    
-    test('findBookByISBN returns book', () => {
-        // Test data not set up properly
-        var book = findBookByISBN('978-0-123');
-        
-        // Will fail - no books in array
-        expect(book).toBeDefined();
-    });
-    
-    // Missing: test for getBooksByAuthor
-    // Missing: test with empty arrays
-    // Missing: test with null/undefined inputs
-});
-
-describe('Array Operations', () => {
-    // Missing: tests for filter operations
-    // Missing: tests for map operations
-    // Missing: tests for reduce operations
-    // Missing: tests for spread operator
-    // Missing: tests for rest parameters
-});
-
-describe('Recursive Functions', () => {
-    // Missing: test for searchBooksByCategory
-    // Missing: test for base case
-    // Missing: test for stack overflow prevention
-});
-
-describe('Error Handling', () => {
-    // Missing: tests for try-catch blocks
-    // Missing: tests for undefined/null handling
-    // Missing: tests for type checking
-});
-
-describe('String Operations', () => {
-    // Missing: tests for formatBookInfo
-    // Missing: tests for template literals
-    // Missing: tests for string methods
-});
-
-describe('Math Operations', () => {
-    test('calculateFineAmount returns number', () => {
-        var fine = calculateFineAmount(5);
-        
-        expect(typeof fine).toBe('number');
-        // Missing: test for correct calculation
-        // Missing: test for toFixed/rounding
-    });
-    
-    // Missing: test for NaN handling
-    // Missing: test for negative numbers
-});
-
-describe('DOM Manipulation', () => {
-    // Missing: DOM setup with jsdom
-    // Missing: tests for event handlers
-    // Missing: tests for renderBookCatalogue
-    // Missing: tests for search functionality
-});
-
-describe('JSON Operations', () => {
-    // Missing: tests for JSON.stringify
-    // Missing: tests for JSON.parse
-    // Missing: tests for error handling in JSON operations
-});
-
-describe('LocalStorage', () => {
-    // Missing: localStorage mock
-    // Missing: tests for save functionality
-    // Missing: tests for load functionality
-    // Missing: tests for error handling
-});
-
-// Missing: describe blocks for:
-// - Nested loops
-// - For-of loops
-// - Destructuring
-// - Scope testing (var, let, const)
-// - Module exports/imports
